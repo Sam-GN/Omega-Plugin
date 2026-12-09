@@ -49,6 +49,7 @@ be confused with each other:
 | `docs/linux-compat.md` | **The Linux work plan**, numbered `F1`–`F11` against workstreams `W1`–`W7`, mostly built in 1.1.0. Its §0 is the current status and overrides the plan text below it. AppImage is the chosen format. |
 | `docs/low-latency-backend.md` | The design behind the `AudioBackend` seam. History rather than a plan — the seam it describes is built. |
 | `docs/virtual-io.md` | Routing Omega into and out of other applications. |
+| `docs/browser-audio.md` | **Sharing Omega into a browser meeting**, items `B1`–`B9` and decision points `D1`–`D13`, written 2026-12-08 before any code. A local page that plays Omega's output and mirrors the main window as pictures, shared as a tab in Meet. Its §0 is the current status. Nothing built; `D1` (the network promise) must be settled before it can be. |
 | `docs/WhatsDone.md` | What has been finished, against the original requirements. |
 | `docs/update-check.md` | The plan Check for updates was built from, in 1.8.0. History now: its header lists where the build departed from it. The rules it produced are under "Check for updates" below. |
 | `docs/zero-dropouts.md` | **The dropout work**, items `Z1`–`Z7`: what was measured on one Linux laptop and the plan from it. Its §0 is the current status. |
