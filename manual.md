@@ -800,12 +800,45 @@ Everything under ☰, in order.
 | Export Preset | Opens your presets folder. |
 | Select Recording Destination… | Where Rec writes its files. Remembered. |
 | Open Recordings Folder | Opens it. |
+| Share to browser | A switch. On, opens a browser tab that plays Omega's sound and shows the window, for presenting in a video call. Off at every start. See below. |
 | Logging | A switch. On, the program writes a diagnostic log to `logs/omega.txt` in its settings folder and keeps writing it across restarts, so an intermittent fault can be caught. Off, nothing is written. Off by default. |
 | Open Logs Folder | Opens it. |
 | *N* preset file(s) failed to load… | Only appears when some file in the presets folder could not be read. Lists them. |
 | About Omega-Plugin | The version, the licence in short, a link to this manual, and **Check for updates**. See below. |
 | Licences | The full copyright and licence notice, and every third-party component with its licence. |
 | Exit | Quits. Stops the stream and finishes any recording first. |
+
+### Share to browser: playing into a video call
+
+Google Meet and most calls in a browser can't hear your guitar the way Omega makes it: the
+microphone path is built for speech, and its noise suppression gates a distorted guitar and eats a
+reverb's tail. What they can do is share a browser tab with its sound. So Omega makes a tab to share.
+
+1. Start Omega's sound as usual.
+2. **☰ → Share to browser**, switch on. Your default browser opens a tab showing Omega's window.
+3. **Mute that tab**: right-click it → **Mute tab**. The status line reminds you for a few seconds.
+   The meeting still hears it; you don't, so you hear your guitar once, through Omega, at Omega's
+   latency. Forget this and you hear yourself twice, the second time a little late.
+4. Press **Start the sound** on the tab.
+5. In the call, **Present → A tab**, pick the Omega tab, and make sure **Also share tab audio** is on.
+
+The people in the call hear exactly what you hear, the metronome included, and see your window as it
+is, with a dot where your mouse is. They see the device row too, so your interface's name is
+visible. The picture is a picture: nothing in the tab can change anything in Omega. The ☰ menu, any
+dialog, and the loop box when popped out into its own window are not in it.
+
+- **Browser:** Chrome, Edge, Brave or another Chromium browser. Tested in Edge on Windows. Firefox may
+  not share a tab's sound at all.
+- **Muting doesn't stick.** The browser forgets the mute when the tab closes, so mute it each time.
+- **The address stays the same** from one session to the next, so a tab left open picks up again when
+  you switch sharing back on. If something else took the port, the status line says the address
+  changed; close the old tab.
+- **This computer only.** The tab talks to Omega through a connection only this computer can reach,
+  open only while the switch is on. It is the one connection Omega makes apart from Check for updates.
+- **Stopping the sound** leaves the picture showing and the tab silent; Start brings the sound back.
+- **Another way, Windows only:** present your whole screen with *Also share system audio*. That works
+  only with WASAPI shared or WASAPI hybrid, since ASIO and WASAPI exclusive skip the Windows mixer
+  the browser listens to, and the meeting's own sound goes back into the call with it.
 
 ### Check for updates
 
@@ -841,7 +874,8 @@ under **☰ → About**, and it says so right under the first of them.
   reason to look at the Releases page, not to press again.
 
 Nothing is checked at startup, on a timer, or when something goes wrong. If you never press the
-button, the program never talks to anything. Versions before 1.8.0 have no button; update those by
+button, the program never talks to the internet. (Share to browser, above, talks only to your own
+browser on this computer, and only while it is on.) Versions before 1.8.0 have no button; update those by
 hand once, as in [Installing and updating](#installing-and-updating).
 
 ## What comes back when you reopen the program

@@ -9,6 +9,42 @@ unverified, it says so.
 
 ---
 
+## [2.4.0-beta] — 2026-12-09
+
+### Added — Share to browser: play into a video call
+
+Google Meet and other calls in a browser hear a guitar through a microphone path built for speech,
+whose noise suppression gates a drive and eats a reverb's tail. What they can share cleanly is a
+browser tab with its sound. **☰ → Share to browser** opens one: a tab that plays Omega's finished
+sound — after the master, with the loop box and the metronome in it, exactly what you hear — and
+shows a picture of the window, fifteen times a second, with a dot where the mouse is. Present that
+tab in the call with *Also share tab audio* on.
+
+**Mute the tab in the browser** (right-click it → Mute tab), and you hear yourself once, through
+Omega. Tested before any of this was written, in a real Meet call on Windows 10 in Edge with a phone
+as the listener: a muted tab is still heard by the meeting, while a page set to play to no device is
+not. A page can neither mute itself nor tell whether it is muted, so the status line says so for a few
+seconds when the switch goes on, then reads "Sharing to browser on". The switch is off at every
+launch.
+
+Then played into a Meet call from the program itself, on the same machine, and it worked. The tab can
+only watch and listen; nothing in it changes anything in Omega. The ☰ menu, dialogs and a
+popped-out loop box are not in the picture.
+
+Not yet tried on Linux, or in Chrome; the code has nothing specific to either OS. Firefox may not share
+a tab's sound at all.
+
+### Changed — the network promise
+
+The program still connects to the internet only on Check for updates and Update. Share to browser is a
+second connection that never leaves the computer: a server bound to `127.0.0.1` only, behind a secret
+address that stays the same between sessions, answering three read-only requests, only while the
+switch is on. The About dialog, README and CONTRIBUTING say so, and `NoNetworkOutsideUpdaterTest` now
+also fails if that server binds anything but the loopback address. The bundled runtime gains
+`jdk.httpserver`.
+
+---
+
 ## [2.3.4-beta] — 2026-11-24
 
 ### Changed — the driver list puts the hybrids ahead of WASAPI exclusive

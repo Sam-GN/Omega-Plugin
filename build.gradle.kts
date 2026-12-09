@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.example"
-version = "2.3.4-beta"
+version = "2.4.0-beta"
 
 repositories {
     mavenCentral()
@@ -220,13 +220,17 @@ tasks.named("build") {
  *   how the allocation assertion in `AudioEngineTest` is measured and how a diagnostic build would
  *   check the same thing in the field.
  *
- * - `jdk.crypto.ec` — the one socket the program opens, Check for updates on About, is TLS to
+ * - `jdk.crypto.ec` — the one internet connection the program makes, Check for updates on About, is TLS to
  *   GitHub, whose certificates and key exchange need elliptic curves; on Java 21 that code is a
  *   module of its own (it folded into `java.base` in 22). Without it the check works under
  *   `gradlew run` and fails inside every shipped bundle with a handshake error that reads like a
  *   network fault. The `cacerts` trust store is in `java.base` and already ships. The release
  *   workflows run `--check-update` from the AppImage for exactly this reason: a bundle that cannot
  *   complete the handshake fails there and nowhere else.
+ *
+ * - `jdk.httpserver` — *Share to browser*'s server, `com.sun.net.httpserver`, bound to the loopback
+ *   address only (`org.example.broadcast`). jdeps would find this one; it is named here so the list
+ *   says why the bundle carries a server at all.
  *
  * Not included, deliberately: `jdk.localedata` (the UI is English and CLDR's base data covers it)
  * and `java.net.http` (`GitHubSource` uses `HttpsURLConnection` from `java.base` so as not to need
@@ -238,6 +242,7 @@ val portableModules = listOf(
     "java.logging",
     "java.management",
     "jdk.crypto.ec",
+    "jdk.httpserver",
     "jdk.management",
     "jdk.unsupported",
 ).joinToString(",")

@@ -27,11 +27,12 @@ other projects:
 bundled content arrives with its own copyright and reopens a question that is currently closed. It
 is why every voice in `dsp/rhythm/` is synthesised.
 
-**No network outside `org.example.update`.** The program promises its users that it connects to
-nothing except on the two presses under About — Check for updates and Update. No file outside that
-package may open a socket or name a JDK network type beyond `java.net.URI`, and the package itself
-acts only on a press: never at startup, never on a timer. `NoNetworkOutsideUpdaterTest` enforces
-the first half mechanically.
+**No network outside `org.example.update` and `org.example.broadcast`.** The program promises its
+users that it connects to the internet only on the two presses under About — Check for updates and
+Update — and that Share to browser listens on this computer only, while its switch is on. No file
+outside those two packages may open a socket or name a JDK network type beyond `java.net.URI`; the
+share binds the loopback address and nothing else; and both act only on a press: never at startup,
+never on a timer. `NoNetworkOutsideUpdaterTest` enforces the mechanical half.
 
 ## Building
 

@@ -26,6 +26,7 @@ import org.example.dsp.loop.LaneOrder
 import org.example.dsp.loop.Looper
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -384,6 +385,32 @@ class AudioEngineTest {
             allocated < 64 * 1024,
             "render() allocated $allocated bytes over 20 000 loop blocks; the callback path must not allocate",
         )
+    }
+
+    @Test
+    fun `render with the share on does not allocate, and the share gets what the device gets`() {
+        val engine = engineWith(Gainer(1.5f))
+        engine.broadcast.enabled = true
+        val input = FloatArray(256) { kotlin.math.sin(it * 0.05).toFloat() }
+        val output = FloatArray(256)
+        repeat(2_000) { engine.render(input, output, 256) }
+
+        val before = org.example.Allocation.currentThreadBytes()
+        repeat(20_000) { engine.render(input, output, 256) }
+        val allocated = org.example.Allocation.currentThreadBytes() - before
+        assertTrue(
+            allocated < 64 * 1024,
+            "render() allocated $allocated bytes over 20 000 blocks with the share on; the callback path must not allocate",
+        )
+        // The last block, as the device got it — gained and clamped — is the newest in the ring.
+        val shared = FloatArray(256)
+        assertEquals(256, engine.broadcast.read(engine.broadcast.written - 256, shared, 256))
+        assertContentEquals(output, shared)
+        // Off, the ring stands still.
+        engine.broadcast.enabled = false
+        val at = engine.broadcast.written
+        engine.render(input, output, 256)
+        assertEquals(at, engine.broadcast.written)
     }
 
     @Test

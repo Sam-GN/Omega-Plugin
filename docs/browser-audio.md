@@ -1,7 +1,7 @@
 # Browser audio — sharing Omega into a meeting through a browser tab
 
-Written 2026-12-08 as a brainstorm, before any code. A plan, not a promise: nothing here is built.
-The decisions in §5 were taken on 2026-12-09, after the B1 test.
+Written 2026-12-08 as a brainstorm, before any code. The decisions in §5 were taken on 2026-12-09,
+after the B1 test, and the Windows version was built the same day as 2.4.0.
 
 **In short.** You switch on ☰ → *Share to browser* in Omega. A browser tab opens that plays Omega's
 sound and shows a picture of Omega's window. You mute that tab (right-click it → Mute tab), so you
@@ -14,10 +14,23 @@ Chromium); Firefox is believed not to share a tab's sound at all.
 
 ## 0. Status
 
-Nothing built. The plan is chosen: the browser tab of §3 (option C in the table below), and every
-decision in §5 but D3 is taken. **B1 passed on Windows 10 in Edge on 2026-12-09**: a muted tab is
-silent on the player's computer and still heard in the meeting. Linux and Chrome are not yet tried.
-The next piece of work is B2.
+**Built for Windows in 2.4.0** (B2–B7, B9): ☰ → Share to browser. **B1 passed on Windows 10 in
+Edge on 2026-12-09**: a muted tab is silent on the player's computer and still heard in the meeting.
+Every decision in §5 but D3 is taken.
+
+The code is the same on Linux — plain Java, the browser opened with `xdg-open` where
+`Desktop.browse` is missing — and is tried there on a Linux machine, not here. Still owed:
+
+- ~~The whole thing in a real call from the app, on Windows~~ — **done 2026-12-09**: ☰ → Share to
+  browser in Edge, tab muted, presented in Meet; the maintainer reports it works.
+- **B8**, `realtimeRatio` at 64 frames with the full chain and the share running, and the encoder's
+  CPU.
+- **D3**, drift: drop and repeat is built; judge it by ear over a long call.
+- **Linux**: B1 again (Chrome, muted tab) and the above.
+
+Checked off the call: the server against curl — the page served, 404 without the token, 403 for
+another `Host` and for POST, the sound as rate-stamped float messages, the picture as MJPEG, and
+`netstat` showing it listening on `127.0.0.1` only.
 
 ### What B1 found (Windows 10, Edge, Meet, a phone in the call as the listener)
 
@@ -113,9 +126,10 @@ Sketch:
   own, owned by the frame: each visible one is painted on top at its offset. The ☰ menu's popup is
   excluded by its invoker, the title bar's menu button. Dialogs are never painted, because they are
   never asked.
-- Paint only when something changed: a `RepaintManager` subclass that sets a flag in
-  `addDirtyRegion` and otherwise defers to the default. The loop board repaints thirty times a
-  second regardless, so the flag is a saving when it is not on screen, not always.
+- Encode only when something changed. *As built:* the encoder compares the new image with the one
+  before, pixel for pixel, and skips the JPEG when they match — a millisecond against an encode. The
+  `RepaintManager` subclass first proposed here was not used: replacing the global repaint manager
+  while the window runs risked the window's own painting for a saving the comparison gets anyway.
 - Two images, swapped: the event thread paints one while a normal-priority encoder thread encodes
   the other with `ImageIO` (`java.desktop`, already in the bundle) and hands the bytes to the server.
 - Sent as **MJPEG** — `multipart/x-mixed-replace`, one JPEG per part, 15 a second (D6) — which a

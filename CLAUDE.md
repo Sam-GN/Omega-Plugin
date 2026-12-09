@@ -49,7 +49,7 @@ be confused with each other:
 | `docs/linux-compat.md` | **The Linux work plan**, numbered `F1`–`F11` against workstreams `W1`–`W7`, mostly built in 1.1.0. Its §0 is the current status and overrides the plan text below it. AppImage is the chosen format. |
 | `docs/low-latency-backend.md` | The design behind the `AudioBackend` seam. History rather than a plan — the seam it describes is built. |
 | `docs/virtual-io.md` | Routing Omega into and out of other applications. |
-| `docs/browser-audio.md` | **Sharing Omega into a browser meeting**, items `B1`–`B9` and decision points `D1`–`D13`, written 2026-12-08 before any code. A local page that plays Omega's output and mirrors the main window as pictures, shared as a tab in Meet. Its §0 is the current status. Nothing built; `D1` (the network promise) must be settled before it can be. |
+| `docs/browser-audio.md` | **Sharing Omega into a browser meeting**, items `B1`–`B9` and decisions `D1`–`D13`. A local page that plays Omega's output and mirrors the main window as pictures, shared as a tab in Meet. Built in 2.4.0 as ☰ → Share to browser; its §0 is the current status and what B1's test in a real call found. |
 | `docs/WhatsDone.md` | What has been finished, against the original requirements. |
 | `docs/update-check.md` | The plan Check for updates was built from, in 1.8.0. History now: its header lists where the build departed from it. The rules it produced are under "Check for updates" below. |
 | `docs/zero-dropouts.md` | **The dropout work**, items `Z1`–`Z7`: what was measured on one Linux laptop and the plan from it. Its §0 is the current status. |
@@ -123,9 +123,10 @@ There is no linter or formatter configured.
 
 ## Architecture
 
-Four packages under `src/main/kotlin/org/example/`. Three are layered strictly `ui -> dsp <- audio`;
+Five packages under `src/main/kotlin/org/example/`. Three are layered strictly `ui -> dsp <- audio`;
 the fourth, `update/`, is called by `ui` and imports nothing from `dsp` or `audio` beyond the OS
-check — see "Check for updates" below. The three:
+check — see "Check for updates" below; the fifth, `broadcast/`, is called by `ui`, reads
+`audio/BroadcastTap` and nothing else of the engine — see "Share to browser" below. The three:
 
 - **`audio/`** — the backend seam and the callback body.
   - `AudioBackend.kt` defines the seam: a **duplex stream driven by one clock**, callback-driven,
@@ -730,11 +731,13 @@ button; pressing it fetches GitHub's release list, and a newer release shows its
 **Update** button that downloads this platform's bundle, verifies it against the release's
 `SHA256SUMS.txt`, and replaces the installed program. The rules it depends on:
 
-- **Those two presses are the only times the program touches the network.** Not at startup, not on
+- **Those two presses are the only times the program touches the internet.** Not at startup, not on
   a timer, not when a stream fails, not to fetch a logo. The promise is under the button
   (`UpdatePanel.PROMISE`), in README.md's *Network* section, in CONTRIBUTING.md, and in
-  `NoNetworkOutsideUpdaterTest`, which fails on any file outside `org/example/update/` that names a
-  JDK network type (`java.net.URI` is allowed — parsing opens nothing). Inside the package only
+  `NoNetworkOutsideUpdaterTest`, which fails on any file outside `org/example/update/` and
+  `org/example/broadcast/` that names a JDK network type (`java.net.URI` is allowed — parsing opens
+  nothing). The second package is Share to browser's loopback server, the promise's one
+  exception, which never leaves the computer; see below. Inside the package only
   `GitHubSource` opens a socket, and only `Updater`, driven by the panel, calls it. The request
   carries nothing but the user agent GitHub requires, the program's name and version.
 - **`HttpsURLConnection`, not `java.net.http`**, so the bundled runtime needs no extra module for
@@ -851,6 +854,36 @@ button; pressing it fetches GitHub's release list, and a newer release shows its
   so the release page and the dialog show the same human-written notes; `ReleaseNotes.plain` turns
   the markdown into what a plain text box can show, and is tested against every section of the file. A version without a
   section fails the publish job.
+
+### Share to browser
+
+`org.example.broadcast` plus `audio/BroadcastTap` and `ui/WindowMirror`, built in 2.4.0 from
+`docs/browser-audio.md`. ☰ → Share to browser opens a tab that plays the finished sound and shows a
+picture of the window, to be presented in a browser meeting. Everything in it is plain Java with no
+OS branch beyond how the browser is opened (`Desktop.browse`, else `xdg-open`), so Linux needs a
+test, not a port. The rules it depends on:
+
+- **The player mutes the tab; nothing else works.** Measured in a real Meet call (B1, §0 of the
+  doc): a muted tab still reaches the meeting, a page playing to no device (`setSinkId({type:
+  'none'})`) does not. A page cannot mute itself or learn whether it is muted, so the status line
+  carries the reminder for `SHARE_REMINDER_MILLIS` and then "Sharing to browser on". Do not try to
+  silence the page from inside it.
+- **The tap is the tuner's shape** at the other end of `renderBlock`: after the clamp and after the
+  catch, so what goes to the device is what goes to the ring, a fault's silence included. One copy a
+  block while on, nothing while off; the engine's allocation test runs with it on. The rate travels
+  in every message and `epoch` moves on a rate change, so the reader skips rather than mislabel.
+- **The server binds the loopback address and nothing else**, a token in every path, a `Host`
+  check, GET only, three paths, one viewer per stream. `NoNetworkOutsideUpdaterTest` reads
+  `BroadcastServer.kt` and fails on any other bind; `BroadcastServerTest` holds the routing without a
+  socket. Port and token live in `Config` and stay the same between sessions (D10); whether it is on
+  does not — every launch starts off.
+- **The picture is painted, never modelled.** `WindowMirror` paints the frame's layered pane clipped
+  to `root` on the event thread at 15 a second, plus any heavyweight popup window, and leaves out
+  any popup whose invoker is outside `root` — which is how the ☰ menu stays out. The encoder thread
+  skips a frame identical to the last, so a still window costs a comparison. A JSON model drawn
+  again in HTML is the rejected option D; do not start one.
+- **Still owed** (B8): `realtimeRatio` at 64 frames with the full chain and the share running, on
+  Windows and on Linux, and the encoder's CPU.
 
 ### Adding to the rhythm section
 
@@ -1056,7 +1089,7 @@ implemented by zeroing the buffer in one step would click, so ramp it.
 
 ## Testing
 
-570 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
+584 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
 socket. The update suites run through the seam against canned files in `src/test/resources/update/`:
 `ReleasePickerTest` against a releases JSON shaped like GitHub's with the traps in it (a hot-fix
 listed first, a tag that is not a version, a draft), `ChecksumsTest` against FIPS 180-4's own `abc`

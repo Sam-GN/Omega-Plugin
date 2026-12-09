@@ -33,6 +33,7 @@ import org.example.audio.linux.LinuxPlatform
 import org.example.util.Config
 import org.example.util.CpuUsage
 import org.example.util.Log
+import org.example.broadcast.BroadcastServer
 import org.example.dsp.Parameter
 import org.example.dsp.rhythm.Feels
 import org.example.dsp.rhythm.Pattern
@@ -163,6 +164,9 @@ class MainWindow : JFrame("Omega-Plugin") {
     }
 
     private val loopBoard = LoopBoard(looper, loopHost)
+
+    /** Everything below the title bar, set in `init`: what Share to browser's picture shows. */
+    private lateinit var shareRoot: JComponent
 
     /** Which board is which, shown only once there are two. */
     private val boardLabel1 = label("BOARD 1")
@@ -659,6 +663,8 @@ class MainWindow : JFrame("Omega-Plugin") {
             background = Theme.BACKGROUND
             border = BorderFactory.createEmptyBorder(14, 16, 14, 16)
         }
+        // Everything below the title bar: what Share to browser shows.
+        shareRoot = root
         // The strip of board-wide switches sits under the top bars, above the boards, full width.
         root.add(
             JPanel(BorderLayout(0, 14)).apply {
@@ -1539,6 +1545,7 @@ class MainWindow : JFrame("Omega-Plugin") {
         menu.add(DarkMenu.item("Export Preset") { exportPresets() })
         menu.add(DarkMenu.item("Select Recording Destination…") { chooseRecordingFolder() })
         menu.add(DarkMenu.item("Open Recordings Folder") { openRecordingFolder() })
+        buildShareRows(menu)
         buildLoggingRows(menu)
         // Only offered when there is something to explain, so it is never a dead entry.
         if (pendingFailures.isNotEmpty()) {
@@ -1592,6 +1599,135 @@ class MainWindow : JFrame("Omega-Plugin") {
         content.add(note)
         menu.add(content)
         menu.add(DarkMenu.item("Open Logs Folder") { openLogsFolder() })
+    }
+
+    // ------------------------------------------------------- share to browser
+
+    /** The server and the picture while Share to browser is on; both null while it is off. */
+    private var shareServer: BroadcastServer? = null
+    private var shareMirror: WindowMirror? = null
+
+    /** Swaps the mute reminder for the steady "on" line after a few seconds. */
+    private var shareReminder: javax.swing.Timer? = null
+
+    /**
+     * The Share to browser switch, a switch like Logging's so its state reads at a glance, and a note
+     * under it. Never saved: every launch starts with it off, because a server should never start
+     * without a press.
+     */
+    private fun buildShareRows(menu: JPopupMenu) {
+        val content = DarkMenu.content()
+        val note = DarkMenu.note(shareNote(shareServer != null)) as JLabel
+        val metrics = note.getFontMetrics(note.font)
+        note.preferredSize = Dimension(
+            maxOf(metrics.stringWidth(shareNote(true)), metrics.stringWidth(shareNote(false))) +
+                DarkMenu.PADDING.left * 2,
+            note.preferredSize.height,
+        )
+        content.add(
+            DarkMenu.switchRow("Share to browser", shareServer != null) { on ->
+                setSharing(on)
+                note.text = shareNote(shareServer != null)
+                note.repaint()
+            }
+        )
+        content.add(note)
+        menu.add(content)
+    }
+
+    private fun shareNote(on: Boolean): String =
+        if (on) "On. Present the tab in your meeting; mute it in the browser."
+        else "Off. Opens a tab you can present in a meeting."
+
+    private fun setSharing(on: Boolean) {
+        if (on == (shareServer != null)) return
+        if (!on) {
+            stopSharing()
+            setStatus("Sharing to browser off.", Theme.TEXT_DIM)
+            return
+        }
+        val mirror = WindowMirror(this, shareRoot)
+        val wanted = config.broadcastPort ?: BroadcastServer.DEFAULT_PORT
+        val server = try {
+            BroadcastServer.start(
+                engine.broadcast,
+                mirror,
+                wanted,
+                config.broadcastToken,
+                String.format("#%06x", Theme.BACKGROUND.rgb and 0xFFFFFF),
+            )
+        } catch (e: Exception) {
+            Log.error("share", "Share to browser could not start.", e)
+            setStatus("Share to browser could not start: ${e.message ?: e.javaClass.simpleName}", Theme.BAD)
+            return
+        }
+        val moved = config.broadcastPort != null && server.port != wanted
+        config.broadcastPort = server.port
+        shareServer = server
+        shareMirror = mirror
+        mirror.start()
+        engine.broadcast.enabled = true
+        openShareTab(server.url)
+
+        // A few seconds of the one thing a player must do by hand — a page cannot mute itself or
+        // know whether it is muted — then the steady line saying the share is running.
+        val reminder = "Mute the browser tab (right-click it → Mute tab) or you will hear yourself twice." +
+            if (moved) " Its address changed — close any old Omega tab." else ""
+        setStatus(reminder, Theme.ACCENT)
+        shareReminder?.stop()
+        shareReminder = javax.swing.Timer(SHARE_REMINDER_MILLIS) {
+            shareReminder = null
+            if (shareServer != null && statusText == reminder) setStatus(shareOnLine(server), Theme.GOOD)
+        }.apply {
+            isRepeats = false
+            start()
+        }
+    }
+
+    private fun shareOnLine(server: BroadcastServer) = "Sharing to browser on — ${server.url}"
+
+    /** Ends the share if it is on. Quiet: callers say what they need to. */
+    private fun stopSharing() {
+        shareReminder?.stop()
+        shareReminder = null
+        engine.broadcast.enabled = false
+        shareMirror?.stop()
+        shareMirror = null
+        shareServer?.let { server ->
+            runCatching { server.stop() }
+            Log.info("share", "Sharing to browser off.")
+        }
+        shareServer = null
+    }
+
+    /**
+     * Opens the tab in the default browser: `Desktop.browse` where the platform supports it (Windows,
+     * most desktops), `xdg-open` where it does not (many Linux desktops). Off the event thread,
+     * because a browser that is not yet running can hold either for seconds. If both fail the status
+     * line gives the address to paste; clicking it copies it.
+     */
+    private fun openShareTab(url: String) {
+        Thread({
+            val opened = runCatching {
+                val desktop = if (Desktop.isDesktopSupported()) Desktop.getDesktop() else null
+                if (desktop != null && desktop.isSupported(Desktop.Action.BROWSE)) {
+                    desktop.browse(java.net.URI(url))
+                    true
+                } else {
+                    ProcessBuilder("xdg-open", url).start()
+                    true
+                }
+            }.getOrDefault(false)
+            if (!opened) {
+                SwingUtilities.invokeLater {
+                    if (shareServer != null) {
+                        shareReminder?.stop()
+                        shareReminder = null
+                        setStatus("No browser could be opened. Paste this into one (click to copy): $url", Theme.ACCENT)
+                    }
+                }
+            }
+        }, "omega-open-share").apply { isDaemon = true }.start()
     }
 
     private fun loggingNote(on: Boolean): String =
@@ -1991,6 +2127,8 @@ class MainWindow : JFrame("Omega-Plugin") {
         // Closing the window mid-take must still finish the file, or the header never gets its
         // lengths and the recording opens as empty.
         finishRecording()
+        // The port goes with the process anyway; stopping it first ends the tab's streams cleanly.
+        stopSharing()
         engine.stop()
         // Under an exclusive-mode backend a device left held can stay stuck until a reboot, so this
         // is more important than it used to be, not less.
@@ -3537,6 +3675,9 @@ class MainWindow : JFrame("Omega-Plugin") {
 
         /** ~60 s of 33 ms meter ticks. See the health snapshot in `meterTimer`. */
         const val HEALTH_TICKS = 1800
+
+        /** How long the mute reminder holds the status line before "Sharing to browser on". */
+        const val SHARE_REMINDER_MILLIS = 8_000
 
         /** Appended to a take's name for the copy carrying the click and the kit. */
         const val TWIN_SUFFIX = " - drums"

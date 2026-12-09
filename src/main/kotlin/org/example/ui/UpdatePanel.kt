@@ -293,7 +293,8 @@ class UpdatePanel(private val host: Host) : JPanel() {
         const val PROMISE =
             "Omega-Plugin never connects to the internet on its own. This button, and the Update " +
                 "button it may show, are the only two times it does. It fetches the release list " +
-                "from github.com and sends nothing about you."
+                "from github.com and sends nothing about you. (Share to browser, in the menu, talks " +
+                "only to a browser on this computer, and only while it is on.)"
 
         /** Width of the small text, in pixels, and of the notes, in characters of the body font. */
         private const val WIDTH = 380

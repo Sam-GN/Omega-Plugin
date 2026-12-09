@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!--
+  Omega-Plugin: a realtime guitar effects processor.
+  Copyright (C) 2026  Sam Ganji
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The page Share to browser opens. Plays Omega's sound and shows a picture of its window, so the tab
+  can be presented in a meeting. It sends nothing back: there is no request here that changes Omega.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omega-Plugin</title>
+<style>
+  html, body { margin: 0; height: 100%; background: __BACKGROUND__; overflow: hidden; }
+  #screen { display: block; width: 100%; height: 100%; object-fit: contain; }
+  #overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(20, 22, 26, 0.86); font: 15px/1.5 system-ui, sans-serif; color: #e6e9ef;
+  }
+  #overlay[hidden] { display: none; }
+  .box { max-width: 460px; padding: 24px; text-align: center; }
+  .mute { color: #ff8a3d; font-size: 17px; margin: 0 0 18px; }
+  button {
+    font: inherit; font-weight: 600; padding: 12px 22px; border-radius: 8px; cursor: pointer;
+    border: 1px solid #ff8a3d; background: #5a4236; color: #e6e9ef;
+  }
+  .small { color: #8a93a3; font-size: 13px; margin: 16px 0 0; }
+</style>
+</head>
+<body>
+<img id="screen" src="screen" alt="">
+<div id="overlay">
+  <div class="box">
+    <p class="mute">First mute this tab: right-click it &rarr; <b>Mute tab</b>.<br>
+      Otherwise you will hear yourself twice.</p>
+    <button id="go">Start the sound</button>
+    <p class="small">Then present this tab in your meeting, with <b>Also share tab audio</b> on.</p>
+  </div>
+</div>
+<script>
+'use strict';
+
+// The jitter buffer and the drift correction run in a worklet, on the browser's audio thread.
+// Two clocks: Omega's device and the browser's output never agree exactly, so the buffer creeps.
+// When it leaves its band, one sample is dropped or repeated at the quietest point of a quantum.
+const worklet = `
+class OmegaPlayer extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    const o = options.processorOptions;
+    this.buf = new Float32Array(o.capacity);
+    this.r = 0; this.n = 0;
+    this.target = o.target; this.band = o.band;
+    this.playing = false;
+    this.port.onmessage = (e) => this.push(e.data);
+  }
+  push(a) {
+    const b = this.buf, cap = b.length;
+    let w = (this.r + this.n) % cap;
+    for (let i = 0; i < a.length; i++) {
+      if (this.n === cap) { this.r = (this.r + 1) % cap; this.n--; }
+      b[w] = a[i]; w = (w + 1) % cap; this.n++;
+    }
+  }
+  process(inputs, outputs) {
+    const out = outputs[0][0];
+    const len = out.length, b = this.buf, cap = b.length;
+    if (!this.playing) {
+      if (this.n < this.target) { out.fill(0); return true; }
+      this.playing = true;
+    }
+    if (this.n < len + 1) { out.fill(0); this.playing = false; return true; }
+    const drop = this.n > this.target + this.band;
+    const repeat = !drop && this.n < this.target - this.band;
+    let q = -1;
+    if (drop || repeat) {
+      let quiet = Infinity;
+      for (let i = 0; i < len; i++) {
+        const v = Math.abs(b[(this.r + i) % cap]);
+        if (v < quiet) { quiet = v; q = i; }
+      }
+    }
+    let src = 0;
+    for (let i = 0; i < len; i++) {
+      if (drop && src === q) src++;
+      out[i] = b[(this.r + src) % cap];
+      if (!(repeat && i === q)) src++;
+    }
+    this.r = (this.r + src) % cap;
+    this.n -= src;
+    for (let c = 1; c < outputs[0].length; c++) outputs[0][c].set(out);
+    return true;
+  }
+}
+registerProcessor('omega-player', OmegaPlayer);
+`;
+
+let ctx = null, node = null, rate = 0;
+
+async function player(newRate) {
+  if (ctx) { try { await ctx.close(); } catch (e) {} }
+  rate = newRate;
+  ctx = new AudioContext({ sampleRate: rate, latencyHint: 'interactive' });
+  const url = URL.createObjectURL(new Blob([worklet], { type: 'text/javascript' }));
+  await ctx.audioWorklet.addModule(url);
+  node = new AudioWorkletNode(ctx, 'omega-player', {
+    numberOfInputs: 0, outputChannelCount: [2],
+    processorOptions: {
+      capacity: rate * 2,
+      target: Math.round(rate * 0.05),
+      band: Math.round(rate * 0.02),
+    },
+  });
+  node.connect(ctx.destination);
+  await ctx.resume();
+}
+
+// Messages: rate (u32 LE), count (u32 LE), then count float32 LE samples.
+async function listen() {
+  for (;;) {
+    try {
+      const response = await fetch('audio', { cache: 'no-store' });
+      if (!response.ok) throw new Error(response.status);
+      const reader = response.body.getReader();
+      let pending = new Uint8Array(0);
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const joined = new Uint8Array(pending.length + value.length);
+        joined.set(pending); joined.set(value, pending.length);
+        let at = 0;
+        while (joined.length - at >= 8) {
+          const view = new DataView(joined.buffer, at, 8);
+          const r = view.getUint32(0, true), count = view.getUint32(4, true);
+          const size = 8 + count * 4;
+          if (joined.length - at < size) break;
+          if (r !== rate || !node) await player(r);
+          const samples = new Float32Array(joined.slice(at + 8, at + size).buffer);
+          node.port.postMessage(samples, [samples.buffer]);
+          at += size;
+        }
+        pending = joined.slice(at);
+      }
+    } catch (e) {
+      // Omega stopped sharing or was closed. Try again quietly: switching it back on resumes.
+    }
+    await new Promise((done) => setTimeout(done, 2000));
+  }
+}
+
+// The picture reconnects the same way when the share comes back.
+const screen = document.getElementById('screen');
+screen.addEventListener('error', () => {
+  setTimeout(() => { screen.src = 'screen?' + Date.now(); }, 2000);
+});
+
+document.getElementById('go').addEventListener('click', () => {
+  document.getElementById('overlay').hidden = true;
+  listen();
+});
+</script>
+</body>
+</html>

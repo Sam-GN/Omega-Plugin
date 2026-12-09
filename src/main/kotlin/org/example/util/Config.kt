@@ -162,6 +162,33 @@ class Config(private val file: Path) {
         }
 
     /**
+     * The port *Share to browser* listens on, this computer only: the last one that worked, so the
+     * tab's address is the same every session and a tab left open reconnects. Null before the first
+     * share. Whether sharing is on is deliberately **not** kept — every launch starts with it off.
+     */
+    var broadcastPort: Int?
+        get() = (values[BROADCAST_PORT] as? Number)?.toInt()
+        set(value) {
+            if (value == null) values.remove(BROADCAST_PORT) else values[BROADCAST_PORT] = value
+            save()
+        }
+
+    /**
+     * The secret in the tab's address, made once and kept for the same reason as [broadcastPort].
+     * It stops another program on this computer from finding the page by trying ports.
+     */
+    val broadcastToken: String
+        get() {
+            val existing = values[BROADCAST_TOKEN] as? String
+            if (existing != null && existing.length >= 16) return existing
+            val bytes = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            val made = bytes.joinToString("") { "%02x".format(it) }
+            values[BROADCAST_TOKEN] = made
+            save()
+            return made
+        }
+
+    /**
      * Where you left off, as raw JSON — see [org.example.preset.Session].
      *
      * Deliberately untyped here. `util` sits under everything and knows nothing about presets or
@@ -256,6 +283,8 @@ class Config(private val file: Path) {
         private const val MAIN_WINDOW = "mainWindow"
         private const val LOOP_WINDOW = "loopWindowBounds"
         private const val LOOP_POPPED = "loopPoppedOut"
+        private const val BROADCAST_PORT = "broadcastPort"
+        private const val BROADCAST_TOKEN = "broadcastToken"
 
         fun default(): Config = at(org.example.preset.PresetStore.defaultFolder())
 

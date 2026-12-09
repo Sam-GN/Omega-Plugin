@@ -28,9 +28,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The promise on the About dialog, checked mechanically: nothing outside `org.example.update` opens
- * a socket. Crude — it greps source for the names of the JDK's network types — and that is the
- * point. Nobody adds a quiet fetch without this turning red and a reviewer asking why.
+ * The promise on the About dialog, checked mechanically: nothing outside two packages opens a
+ * socket — `org.example.update`, which reaches GitHub on the two update presses, and, since 2.4.0,
+ * `org.example.broadcast`, which listens on the loopback address only while Share to browser is on.
+ * Crude — it greps source for the names of the JDK's network types — and that is the point. Nobody
+ * adds a quiet fetch without this turning red and a reviewer asking why.
  *
  * `java.net.URI` is allowed everywhere: parsing an address opens nothing, and the About dialog's
  * link hands one to the desktop's browser.
@@ -48,16 +50,21 @@ class NoNetworkOutsideUpdaterTest {
         "ServerSocket",
         "SocketChannel",
         "DatagramSocket",
+        "com.sun.net.httpserver",
+        "HttpServer",
+        "InetSocketAddress",
     )
 
+    private val allowed = listOf("/org/example/update/", "/org/example/broadcast/")
+
     @Test
-    fun `only the update package names a network type`() {
+    fun `only the update and share packages name a network type`() {
         val root = Path.of("src/main/kotlin")
         assertTrue(Files.isDirectory(root), "run from the project directory: $root")
         val offenders = Files.walk(root).use { paths ->
             paths.asSequence()
                 .filter { it.toString().endsWith(".kt") }
-                .filter { !it.toString().replace('\\', '/').contains("/org/example/update/") }
+                .filter { file -> allowed.none { file.toString().replace('\\', '/').contains(it) } }
                 .flatMap { file ->
                     val text = file.readText()
                     forbidden.filter { text.contains(it) }.map { "$file mentions $it" }
@@ -69,14 +76,40 @@ class NoNetworkOutsideUpdaterTest {
 
     @Test
     fun `inside the package, only GitHubSource opens one`() {
-        val folder = Path.of("src/main/kotlin/org/example/update")
-        val offenders = Files.list(folder).use { paths ->
+        assertEquals(emptyList(), openersIn("src/main/kotlin/org/example/update", "GitHubSource.kt"))
+    }
+
+    @Test
+    fun `inside the share package, only BroadcastServer opens one`() {
+        assertEquals(emptyList(), openersIn("src/main/kotlin/org/example/broadcast", "BroadcastServer.kt"))
+    }
+
+    /**
+     * The share's server listens on this computer and nowhere else. Every address it binds is built
+     * from `bindAddress`, and `bindAddress` is the loopback; nothing names a wildcard or a network
+     * interface. Read from the source, because the test must not open a socket either.
+     */
+    @Test
+    fun `the share server binds the loopback address only`() {
+        val text = Path.of("src/main/kotlin/org/example/broadcast/BroadcastServer.kt").readText()
+        assertTrue(
+            text.contains("private val bindAddress: InetAddress get() = InetAddress.getLoopbackAddress()"),
+            "bindAddress must be the loopback address",
+        )
+        val binds = Regex("""InetSocketAddress\(([^,)]*)""").findAll(text).map { it.groupValues[1].trim() }.toList()
+        assertTrue(binds.isNotEmpty(), "the server binds somewhere")
+        assertEquals(listOf("bindAddress"), binds.distinct(), "every bind goes through bindAddress")
+        for (wider in listOf("0.0.0.0", "getLocalHost", "anyLocalAddress", "getByName", "NetworkInterface")) {
+            assertTrue(!text.contains(wider), "BroadcastServer mentions $wider")
+        }
+    }
+
+    private fun openersIn(folder: String, opener: String): List<String> =
+        Files.list(Path.of(folder)).use { paths ->
             paths.asSequence()
-                .filter { it.fileName.toString() != "GitHubSource.kt" && it.toString().endsWith(".kt") }
+                .filter { it.fileName.toString() != opener && it.toString().endsWith(".kt") }
                 .filter { file -> val text = file.readText(); forbidden.any { text.contains(it) } }
                 .map { it.toString() }
                 .toList()
         }
-        assertEquals(emptyList(), offenders)
-    }
 }

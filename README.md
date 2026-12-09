@@ -64,10 +64,17 @@ presses under **☰ → About**: **Check for updates**, one request to github.co
 and the **Update** button that may follow, which downloads the bundle and its checksum file from the
 same place. Nothing runs at startup, nothing on a timer, nothing when a stream fails.
 
+**Share to browser** (under ☰, since 2.4.0) is the one other connection, and it never leaves the
+computer: a small server bound to `127.0.0.1` only, behind a secret address, that hands the browser
+Omega's sound and a picture of its window so a tab can be presented in a video call. It starts when
+the switch is turned on, stops when it is turned off or the program quits, is off at every launch,
+and accepts nothing that changes the program.
+
 The one honest caveat: github.com sees the requesting IP address, as it does for any download. Omega
 adds no identifier, no settings and nothing about the machine beyond the user agent GitHub's API
 requires, which is the program's name and version. A test, `NoNetworkOutsideUpdaterTest`, fails the
-build if any code outside the update package so much as names a network type.
+build if any code outside the update and share packages so much as names a network type, and if the
+share's server ever binds anything but the loopback address.
 
 ## First run
 

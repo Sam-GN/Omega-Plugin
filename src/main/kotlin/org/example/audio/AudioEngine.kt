@@ -81,6 +81,12 @@ class AudioEngine(
      * a thread of the UI's.
      */
     val tuner: Tuner = Tuner(),
+    /**
+     * *Share to browser*'s copy of the finished sound. Fed at the very end of a block, after the
+     * clamp, so the meeting hears exactly what the player hears, click included; one copy a block
+     * while the share is on and nothing while it is off.
+     */
+    val broadcast: BroadcastTap = BroadcastTap(),
 ) : AudioCallback {
 
     private val chains: List<EffectChain> = listOfNotNull(chain, second, post)
@@ -438,6 +444,8 @@ class AudioEngine(
         // The tuner's ring and window are sized for the rate here, on this thread, so `feed` has
         // nothing to allocate.
         tuner.prepare(format.sampleRate.toFloat())
+        // The share labels what it sends with this rate; the ring itself was sized at construction.
+        broadcast.prepare(format.sampleRate)
         periodNanos = format.bufferFrames * 1_000_000_000L / format.sampleRate
         // ~150 ms release and ~1.5 s peak hold, expressed per callback so the ballistics stay the
         // same whether a callback is 1.45 ms or 5.8 ms.
@@ -546,6 +554,8 @@ class AudioEngine(
             // The tuner's copy is small, but it is first reached by a button pressed while the
             // stream runs, and the ring it fills is left empty afterwards.
             tuner.warmUp(input, warmFrames, blocks)
+            // Likewise the share's copy: switched on from the menu while the stream runs.
+            broadcast.warmUp(output, warmFrames, blocks)
             // Only on a pass that completed. A warm-up that threw has not proved anything about the
             // classes it never reached, and claiming otherwise would skip the retry it needs.
             warmedClasses.addAll(classes)
@@ -724,6 +734,9 @@ class AudioEngine(
             if (faulted == null) faulted = t.javaClass.simpleName
             peak = 0f
         }
+        // What went to the device, silence after a fault included, so the share never runs short of
+        // the stream it is copying.
+        broadcast.feed(output, frames)
 
         // Instant attack, exponential release; the hold decays slower still.
         val level = outputLevel * releaseCoefficient
