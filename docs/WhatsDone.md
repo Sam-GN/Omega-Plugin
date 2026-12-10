@@ -222,14 +222,14 @@ adding another is a line in `FxSlot.TYPES` and nothing else.
 - **Filter/EQ** — EQ ✓: high-pass, low shelf, two sweepable bells, high shelf, collapsing to four
   knobs. Was the biggest sonic gap by a distance; now the only thing arguably missing here is a
   dynamic band, and the de-esser covers most of what that was wanted for.
-- **Modulation** — Chorus ✓ (FX), Tremolo ✓ (FX). Missing: flanger, phaser, vibrato, rotary,
-  univibe. Flanger and vibrato are close to free — both are `Delay`'s interpolating read head with a
+- **Modulation** — Chorus ✓ (FX), Tremolo ✓ (FX), Flanger ✓ (FX, 2.5.0). Missing: phaser, vibrato,
+  rotary, univibe. Vibrato is close to free — it is `Delay`'s interpolating read head with a
   different sweep — and phaser can take its shape from `Reverb`'s existing `Allpass`.
 - **Time** — Delay ✓, Reverb ✓, and both are also offered as slot types, so a board can carry two
   delays at different points in the chain.
-- **Pitch** — nothing. Octaver, harmoniser, detune, whammy. Deliberately left alone: these need
-  pitch tracking or real time-domain shifting, they are the hardest things on this list by a wide
-  margin, and a bad one sounds unmistakably bad.
+- **Pitch** — Octave ✓ (FX), Pitch Shift ✓ (FX, 2.5.0), which is also the detune and, at a fixed
+  interval, the harmoniser. Missing: a whammy, which is Pitch Shift with a pedal to move it, and a
+  harmoniser that knows the key.
 - **Amp & cab** — NAM ✓, IR ✓. That end is genuinely well covered.
 - **Utility** — Master ✓. Missing: tuner, looper, phase invert. The first two are not slot material
   and never will be — a tuner reports a number rather than processing audio and belongs in the title

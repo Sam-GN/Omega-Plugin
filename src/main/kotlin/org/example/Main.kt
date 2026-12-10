@@ -741,8 +741,8 @@ private fun selfTest(argv: List<String>, measure: Boolean) {
     // Every module that can run without a file on disk, which is all of them but NAM and IR — those
     // need a capture and a cabinet, and a selftest that demanded either would be a selftest nobody
     // could run. The FX slot is in here at its heaviest setting rather than its default: a slot
-    // holding a reverb is the most expensive thing it can be, and the number worth knowing is the
-    // worst case, not the typical one.
+    // holding a pitch shifter is the most expensive thing it can be — about five times a reverb —
+    // and the number worth knowing is the worst case, not the typical one.
     //
     // A board's LEVEL is in here too, active, because that is how it runs in split mode and it is
     // the only module the application always carries that this list would otherwise leave out.
@@ -764,7 +764,11 @@ private fun selfTest(argv: List<String>, measure: Boolean) {
         // cabinet pedal on a synthesised cabinet, which is the one way it runs without a file.
         org.example.dsp.Amp().apply { selectType("Modern High Gain") },
         org.example.dsp.Ir().apply { selectType("4x12 Closed") },
-        org.example.dsp.FxSlot().apply { selectType("Reverb") },
+        org.example.dsp.FxSlot().apply {
+            // An octave up, since at its default of no shift it has nothing to do.
+            applyValues(mapOf("Pitch Shift.Shift" to 12f, "Pitch Shift.Tone" to 6000f))
+            selectType("Pitch Shift")
+        },
         org.example.dsp.Delay(),
         org.example.dsp.Reverb(),
         org.example.dsp.BoardLevel().apply { active = true },

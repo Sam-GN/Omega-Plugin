@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.example"
-version = "2.4.0-beta"
+version = "2.5.0-beta"
 
 repositories {
     mavenCentral()

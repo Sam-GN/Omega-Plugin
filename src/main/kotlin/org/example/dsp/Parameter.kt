@@ -54,6 +54,11 @@ class Parameter(
      * and ON-AXIS rather than 0.00 and 1.00, and a percentage in between.
      */
     val ends: Pair<String, String>? = null,
+    /**
+     * The smallest move the value can make, counted from zero; 0 leaves it continuous. A semitone is
+     * the case it exists for: half of one is a wrong note rather than a finer setting.
+     */
+    val step: Float = 0f,
 ) {
 
     val isChoice: Boolean get() = choices.isNotEmpty()
@@ -61,7 +66,7 @@ class Parameter(
     @Volatile
     var value: Float = default.coerceIn(min, max)
         set(v) {
-            field = v.coerceIn(min, max)
+            field = (if (step > 0f) (v / step).roundToInt() * step else v).coerceIn(min, max)
         }
 
     /**
@@ -99,6 +104,7 @@ class Parameter(
             }
         }
         val decimals = when {
+            step >= 1f -> 0
             max - min >= 100f -> 0
             max - min >= 10f -> 1
             else -> 2

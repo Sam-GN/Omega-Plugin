@@ -99,7 +99,7 @@ omega.sh --measure  [--backend=asio] [--buffer=128] <in> <out> [secs]
 - `--list-backends` is the fastest answer to "why is it 200 ms on this machine".
 - `--selftest` runs the real engine through the real seam. `--chain` enables every module that runs
   without a file on disk — everything but NAM, with the IR pedal on a synthesised cabinet and the
-  amp on its four-stage voice — with the EQ's five bands all active and an FX slot set to Reverb,
+  amp on its four-stage voice — with the EQ's five bands all active and an FX slot set to Pitch Shift,
   which is the heaviest thing a slot can hold, plus the rhythm section running 16ths at 240 BPM and
   the loop box with three lanes playing (one through the boards) and a fourth recording. It is the
   only way the DSP cost gets measured; without it you are testing the
@@ -551,6 +551,13 @@ knows nothing about devices; that is what makes it carry over unchanged to anoth
 **Do not iterate a `List` inside a per-sample loop.** `for (x in list)` allocates an iterator. In
 `Reverb` that was ~96 000 objects a second, which is how a young-generation collection becomes an
 audible dropout. Use arrays and hoist them into locals before the loop.
+
+**`PitchShift` jumps by whole cycles of the note, and never re-tunes a filter that writes its line**
+(2.5.0). Its search for the cycle advances a fixed amount every few frames, so no block costs more than
+another; keep it that way rather than searching at the jump. Re-tuning the anti-fold filter as SHIFT
+moved put a step of 0.29 into the line, so the filtered line is always written and the change over is a
+fade. It is the one module whose delay reaches the player, up to 25 ms, and no `StreamFormat` figure
+carries it. A `Parameter` with a `step` rounds in its setter, and the wheel moves it a step a notch.
 
 **NAM runs block by block and must stay bit-identical to `ReferenceWaveNet` in the tests** (2.3.2).
 Every inner loop in `WaveNet` is over time, because a sum over channels is a float reduction and the
@@ -1089,7 +1096,7 @@ implemented by zeroing the buffer in one step would click, so ramp it.
 
 ## Testing
 
-584 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
+602 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
 socket. The update suites run through the seam against canned files in `src/test/resources/update/`:
 `ReleasePickerTest` against a releases JSON shaped like GitHub's with the traps in it (a hot-fix
 listed first, a tag that is not a version, a draft), `ChecksumsTest` against FIPS 180-4's own `abc`

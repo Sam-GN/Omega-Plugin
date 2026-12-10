@@ -59,6 +59,8 @@ class FxSlot(number: Int = 1) : TypedModule(TYPES) {
             ModuleType("Delay") { Delay() },
             ModuleType("Reverb") { Reverb() },
             ModuleType("Octave") { Octave() },
+            ModuleType("Flanger") { Flanger() },
+            ModuleType("Pitch Shift") { PitchShift() },
         )
 
         val typeNames: List<String> get() = TYPES.map { it.label }

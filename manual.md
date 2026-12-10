@@ -548,10 +548,12 @@ What a slot can hold:
 | **Delay** | Time, Feedback, Mix | The same delay as the fixed pedal, so a board can carry two delays at different points in the chain. |
 | **Reverb** | Room, Damping, Mix | The same reverb as the fixed pedal. |
 | **Octave** | Track, Tone, Thresh, Mix | A note an octave below what you play, in the style of the classic analogue octave pedal: a hollow, slightly synthetic sub. **Play single notes**, low on the neck; chords make it warble, as they do on the real pedal. Track (100 to 2000 Hz, default 600) is how the pedal finds your note: lower it if a low note will not track, raise it if high notes drop out. Tone rounds off the sub. Thresh is where the pedal stops listening as a note dies away. Mix starts at 0, so a slot switched to Octave is silent until you turn it up. |
+| **Flanger** | Rate, Depth, Feedback, Mix | Your signal against a copy of itself a few milliseconds late, with the gap slowly sweeping: the hollow, jet-plane whoosh. Rate 0.05 to 5 Hz, default 0.3. Depth is how far the sweep goes; at 0 it stands still, as a fixed hollow tone. Feedback adds the metallic ring, and goes both ways (-0.9 to 0.9, default 0.5): below zero is hollower. Mix at half is the deepest; fully up, the sweep is replaced by a wobble in pitch. |
+| **Pitch Shift** | Shift, Fine, Tone, Mix | Plays your guitar at another pitch, from two octaves down to one up. Shift is in whole semitones, Fine is up to half a semitone either way in cents, for detuning. Tone (500 Hz to 12 kHz) takes the top off the shifted sound only. Mix fully up, the default, is the shifted sound alone; lower it to play in harmony with yourself. **It is cleanest on single notes.** Power chords hold up, full chords turn rough, more so the further you shift. **It adds delay**, because it has to hear a note's cycle before it can repeat it: on average 4 to 6 ms on the middle strings and 8 to 13 ms on the low E, on top of your interface's. Put it before the drive and the amp, where the guitar is still a clean single note. |
 
-Transient and Octave do nothing at their defaults, so you hear them only once you move a knob. The
-others are heard as soon as you choose them: Chorus and Tremolo start at half depth, Delay and
-Reverb with a modest Mix, and De-Ess acts whenever the band it watches gets loud.
+Transient, Octave and Pitch Shift do nothing at their defaults, so you hear them only once you move a
+knob. The others are heard as soon as you choose them: Chorus, Tremolo and Flanger start part way up,
+Delay and Reverb with a modest Mix, and De-Ess acts whenever the band it watches gets loud.
 
 ## Split mode: two boards at once
 

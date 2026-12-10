@@ -7,6 +7,38 @@ All notable changes to Omega-Plugin are recorded here. Format follows
 Measured figures are stated with the method that produced them. Where something is an estimate or
 unverified, it says so.
 
+--
+
+## [2.5.0-beta] — 2026-12-10
+
+### Added — Flanger, an FX slot type
+
+Your signal against one copy of itself, half a millisecond to eight behind and slowly sweeping: the
+hollow whoosh. RATE, DEPTH, FEEDBACK and MIX. FEEDBACK goes below zero as well as above, which moves
+the ring to the gaps between and sounds hollower. It is level-matched, so FEEDBACK changes the colour
+and not the loudness, and it cannot run away or leave full scale at any setting. No delay added.
+
+### Added — Pitch Shift, an FX slot type
+
+Plays the guitar itself at another pitch, from two octaves down to one up: SHIFT in whole semitones,
+FINE in cents, TONE on the shifted sound, and MIX, which starts at the shifted sound alone. Octave
+stays as it is; that one makes a synthetic note an octave down, this one transposes what you play.
+
+It works by jumping through the sound by whole cycles of the note being played, so the wave carries on
+across each jump. Measured offline on synthesised steady notes from a low B to the open top E, at
+44.1, 48 and 96 kHz: everything that is not the note sits about 40 dB or more below it. Jumping a fixed
+distance instead, as a simple shifter does, left as much off the note as on it in most cases.
+
+Two limits. **It is cleanest on single notes**: power chords hold up, full chords turn rough. And **it
+adds delay**, because it has to hear a cycle before repeating it: measured offline, 8 to 13 ms on
+average on the low E and 4 to 6 ms on the open G, up to 25 ms at worst. At SHIFT 0 it does nothing and
+costs no delay.
+
+### Changed
+
+- A knob can now move in whole steps, which SHIFT does: a wheel notch is a semitone.
+- `--selftest --chain` runs its FX slot as Pitch Shift, now the most expensive thing a slot can hold.
+
 ---
 
 ## [2.4.0-beta] — 2026-12-09

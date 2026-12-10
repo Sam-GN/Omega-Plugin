@@ -155,7 +155,12 @@ class Knob(val parameter: Parameter, private val compact: Boolean = false) : JCo
                 return@addMouseWheelListener
             }
             if (isEnabled) {
-                parameter.position -= e.wheelRotation * WHEEL_STEP
+                // A stepped knob moves a step a notch: less than one would round back to where it was.
+                if (parameter.step > 0f) {
+                    parameter.value -= e.wheelRotation * parameter.step
+                } else {
+                    parameter.position -= e.wheelRotation * WHEEL_STEP
+                }
                 changed()
             }
         }
