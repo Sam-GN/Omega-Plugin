@@ -28,7 +28,7 @@ a thread the system owns, a callback. The backend is the biggest piece of work a
 uncertain one. The uncertain pieces are all around the bundle: Gatekeeper, the microphone
 permission, and the two macOS protections that a program replacing itself runs into.
 
-Distinct from `docs/theme-optional.md`, `docs/profile-optional.md` and `docs/pickup-optional.md`,
+Distinct from `docs/theme-optional.md` and `docs/profile-optional.md`,
 which propose features nobody has promised. This is not a feature — it is the work required to make
 what already exists run somewhere else.
 

@@ -1,7 +1,8 @@
 # Profile — an optional instrument-matching module
 
 **Status: proposal. Nothing here is built.** Written 2026-08-12 against 1.0.47-alpha as a plan to
-review later, not as a commitment. Companion to `theme-optional.md`.
+review later, not as a commitment. Companion to `theme-optional.md` and to `pickup-optional.md`, which
+was built in 2.5.0.
 
 The idea: a module that **measures the instrument actually plugged in** and applies the correction
 that moves it toward a chosen target — an electric guitar, a different acoustic, a flat reference.
@@ -12,8 +13,10 @@ rather than from whichever one was used to bake a generic impulse response.
 
 ## 1. Why this exists
 
-The motivating case is real and measured. The instrument is an Ibanez TOD10N — a nylon-string guitar
-with an AeroSilk undersaddle piezo — and the goal is for it to read as an electric guitar.
+The motivating case is real and measured. The instrument is a thin-bodied nylon-string guitar with a
+pickup under the saddle, and the goal is for it to read as an electric guitar. Since 2.5.0 the `Electric`
+slot type does that job with fixed settings; see `pickup-optional.md`. What is left here is the part that
+listens to your own instrument first.
 
 A downloaded "acoustic to electric" IR corrects someone else's guitar, someone else's pickup and
 someone else's hands. A profile module corrects the one in the room. That is the entire argument for
@@ -24,7 +27,7 @@ this up should read that section before writing a line of it.
 
 ## 2. What the measurement already proved, and why a naive match EQ would fail
 
-A 115 s recording of the TOD10N, every module bypassed, was analysed on 2026-08-12. Two results, and
+A 115 s recording of that guitar, every module bypassed, was analysed on 2026-08-12. Two results, and
 the second one is the load-bearing one.
 
 ### 2.1 The noise floor is not the constraint
@@ -140,7 +143,7 @@ Load and save target profiles; a small set derived from public data.
 
 ## 5. Limits to state plainly in the UI
 
-- **Mono, summed.** A Variax works because it has a hex pickup and processes each string separately.
+- **Mono, summed.** A modelling guitar works because it has a pickup per string and processes each separately.
   One summed piezo cannot be unmixed, so intermodulation between simultaneous notes is uncorrectable.
 - **It cannot create what is not there** — see §2.3.
 - **It corrects timbre, not touch.** Attack, decay and the feel of the instrument are untouched.

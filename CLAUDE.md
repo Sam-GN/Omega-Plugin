@@ -54,7 +54,8 @@ be confused with each other:
 | `docs/update-check.md` | The plan Check for updates was built from, in 1.8.0. History now: its header lists where the build departed from it. The rules it produced are under "Check for updates" below. |
 | `docs/zero-dropouts.md` | **The dropout work**, items `Z1`–`Z7`: what was measured on one Linux laptop and the plan from it. Its §0 is the current status. |
 | `docs/mac-impl.md` | **The macOS work plan**, items `M1`–`M9` and tests `T1`–`T13`, written 2026-11-02 before anything had run on a Mac. Its §0 is the current status and overrides the plan text below it. Apple Silicon only, unsigned by decision, a zipped `.app` that replaces itself the way the AppImage does. |
-| `docs/theme-optional.md`, `docs/profile-optional.md`, `docs/pickup-optional.md`, `docs/instrument-sampler.md` | **Proposals for things nobody has promised.** Written to review later. Do not treat as commitments or as a backlog. The last is the instrument sampler — a captured note played chromatically from a keyboard, and the guitar as its controller. |
+| `docs/pickup-optional.md` | **The Electric slot type**, built in 2.5.0: what separates a nylon string from an electric, measured on one recording, what each part does about it, and what is still open. Names no guitar model, on purpose; keep it so. |
+| `docs/theme-optional.md`, `docs/profile-optional.md`, `docs/instrument-sampler.md` | **Proposals for things nobody has promised.** Written to review later. Do not treat as commitments or as a backlog. The last is the instrument sampler — a captured note played chromatically from a keyboard, and the guitar as its controller. |
 
 Nothing in any of them is a markdown link — every cross-reference is prose in backticks, which is
 what made moving them into `docs/` cost nothing. Keep it that way. The manual's own table of
@@ -558,6 +559,13 @@ another; keep it that way rather than searching at the jump. Re-tuning the anti-
 moved put a step of 0.29 into the line, so the filtered line is always written and the change over is a
 fade. It is the one module whose delay reaches the player, up to 25 ms, and no `StreamFormat` figure
 carries it. A `Parameter` with a `step` rounds in its setter, and the wheel moves it a step a notch.
+
+**`Electric` is a guitar and not a rig** (2.5.0). The recording it was fitted to has a cabinet on it, and
+that roll-off was left out because the board has its own; do not "improve the match" above 5 kHz. Its
+made harmonics take their level from the whole note, since a nylon string's own top dies three times too
+fast to follow. Its settings glide in steps of 32 frames, because a filter re-tuned in one step clicks.
+PICKUP and VOICE are `Parameter.stops`, a knob with named places: a `Parameter.choice` becomes a header
+dropdown built once with the pedal, so it cannot belong to one type of a slot.
 
 **NAM runs block by block and must stay bit-identical to `ReferenceWaveNet` in the tests** (2.3.2).
 Every inner loop in `WaveNet` is over time, because a sum over channels is a float reduction and the
@@ -1096,7 +1104,7 @@ implemented by zeroing the buffer in one step would click, so ramp it.
 
 ## Testing
 
-602 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
+615 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
 socket. The update suites run through the seam against canned files in `src/test/resources/update/`:
 `ReleasePickerTest` against a releases JSON shaped like GitHub's with the traps in it (a hot-fix
 listed first, a tag that is not a version, a draft), `ChecksumsTest` against FIPS 180-4's own `abc`

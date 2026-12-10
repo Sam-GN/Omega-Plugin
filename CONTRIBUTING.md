@@ -98,7 +98,8 @@ than making one slow, so `deadlineMisses` reads zero straight through audible dr
 | `known-issues.md` | Defects in code that **already ships**. Nothing speculative. |
 | `linux-compat.md` | The **work plan** for the Linux port. Numbered; each item says whether it is done. |
 | `low-latency-backend.md`, `update-check.md`, `virtual-io.md`, `WhatsDone.md` | History and reference. |
-| `theme-optional.md`, `profile-optional.md`, `pickup-optional.md`, `instrument-sampler.md` | **Proposals nobody has promised.** Not a backlog. |
+| `pickup-optional.md` | What the Electric slot type does and the measurements behind it. Built in 2.5.0. |
+| `theme-optional.md`, `profile-optional.md`, `instrument-sampler.md` | **Proposals nobody has promised.** Not a backlog. |
 
 No file in `docs/` uses markdown links; every cross-reference is prose in backticks, which is what
 made moving them there cost nothing.

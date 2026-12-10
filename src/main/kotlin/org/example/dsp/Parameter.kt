@@ -59,6 +59,12 @@ class Parameter(
      * the case it exists for: half of one is a wrong note rather than a finer setting.
      */
     val step: Float = 0f,
+    /**
+     * Names for a knob that clicks between a few places, one per whole step from [min]: a guitar's
+     * pickup selector. Unlike [choices] it stays a knob in the row, because what it picks is one
+     * setting of the module and not what the module is. Same rule for a preset: append only.
+     */
+    val stops: List<String> = emptyList(),
 ) {
 
     val isChoice: Boolean get() = choices.isNotEmpty()
@@ -82,6 +88,9 @@ class Parameter(
             value = v.toFloat()
         }
 
+    /** Which of [stops] is selected, from zero. Read on the audio thread. */
+    val stop: Int get() = (value - min).roundToInt().coerceIn(0, (stops.size - 1).coerceAtLeast(0))
+
     /** Knob position in 0..1. */
     var position: Float
         get() = ((value - min) / (max - min)).coerceIn(0f, 1f).pow(1f / skew)
@@ -95,6 +104,7 @@ class Parameter(
 
     fun formatted(): String {
         if (isChoice) return choices.getOrElse(index) { "" }
+        if (stops.isNotEmpty()) return stops[stop]
         ends?.let { (low, high) ->
             val where = position
             return when {
@@ -124,6 +134,16 @@ class Parameter(
             max = (choices.size - 1).coerceAtLeast(0).toFloat(),
             default = default.toFloat(),
             choices = choices,
+        )
+
+        /** A knob that clicks between [names], counted from 1 as a guitar's selector is. */
+        fun stops(name: String, names: List<String>, default: Int = 1): Parameter = Parameter(
+            name = name,
+            min = 1f,
+            max = names.size.toFloat(),
+            default = default.toFloat(),
+            step = 1f,
+            stops = names,
         )
     }
 }

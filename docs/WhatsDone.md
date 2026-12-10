@@ -230,6 +230,8 @@ adding another is a line in `FxSlot.TYPES` and nothing else.
 - **Pitch** — Octave ✓ (FX), Pitch Shift ✓ (FX, 2.5.0), which is also the detune and, at a fixed
   interval, the harmoniser. Missing: a whammy, which is Pitch Shift with a pedal to move it, and a
   harmoniser that knows the key.
+- **Instrument** — Electric ✓ (FX, 2.5.0): a nylon or acoustic guitar turned towards an electric, with a
+  pickup selector. Not yet played live; `pickup-optional.md` §6.
 - **Amp & cab** — NAM ✓, IR ✓. That end is genuinely well covered.
 - **Utility** — Master ✓. Missing: tuner, looper, phase invert. The first two are not slot material
   and never will be — a tuner reports a number rather than processing audio and belongs in the title

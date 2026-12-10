@@ -31,7 +31,7 @@ interface. CHANGELOG 1.1.0-beta has the figures.
 any path at 64 frames on a guitar interface. This laptop's card fails 128 and 64 frames in duplex
 even under ALSA's own `alsaloop`, so it cannot answer the 10–12 ms question either way.
 
-Distinct from `theme-optional.md`, `profile-optional.md` and `pickup-optional.md`, which propose
+Distinct from `theme-optional.md` and `profile-optional.md`, which propose
 features nobody has promised. This is not a feature — it is the work required to make what already
 exists run somewhere else. It expands `known-issues.md` §5.
 

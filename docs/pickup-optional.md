@@ -1,112 +1,143 @@
-# Pickup Position — an optional comb-filter module
+# Electric — a nylon or acoustic guitar turned towards an electric
 
-**Status: proposal. Nothing here is built.** Written 2026-08-12 against 1.0.47-alpha as a plan to
-review later, not as a commitment. Companion to `theme-optional.md` and `profile-optional.md`.
+**Status: built in 2.5.0, as the FX slot type `Electric`** (`dsp/Electric.kt`). Written 2026-08-12 as
+a proposal for a pickup-position comb alone, and rewritten on 2026-12-10 when that comb became one
+part of five. The file keeps its old name because other documents point at it. Companion to
+`profile-optional.md`, which is still a proposal and holds the first measurements of the instrument.
 
-The idea: a small FX slot type that imposes the **comb filtering a magnetic pickup produces by
-sensing the string at one point along its length** — the thing that makes a bridge pickup sound
-thin and quacky and a neck pickup sound round, on an instrument whose pickup has no such character.
+**Not yet done: nobody has played through it live.** Everything below was measured offline on one
+recording. See §6.
 
 ---
 
-## 1. The physics, which is the whole module
+## 1. What it is for
 
-A magnetic pickup sits a fixed distance *d* from the bridge and senses the string's motion at that
-one point. It therefore cannot hear any harmonic with a node there. For harmonic *n* on a string of
-length *L*, the sensed amplitude goes as:
+A nylon-string or acoustic guitar with a pickup under the saddle, made to sound like a solid-body
+electric *before* any amp. What leaves the module is meant to be what an electric's jack gives: no
+cabinet, no reverb, no drive. The rest of the board does those, as it would for a real one.
 
-```
-|sin(n · π · d / L)|
-```
+It is in the style of a two-humbucker, 24-fret electric with a five-way selector. It is not a model of
+any particular guitar and nothing in the program says it is.
 
-which is a comb. The useful consequence: nulls occur when `n·d/L` is an integer *m*, so
-`n = m·L/d`, and since harmonic *n* sits at `n·c/(2L)`, the null frequencies are
+---
+
+## 2. What separates the two instruments, measured
+
+One recording, 2026-12-10: the same riff played on a solid-body electric and then on a nylon-string,
+about twelve seconds each. Both takes are finished sounds with some processing on
+them, so they are a guide and not a target; §3 says what was left out because of it.
+
+Levels relative to each take's own 200 Hz to 800 Hz, 0.1 s after each note that was left to ring:
+
+| | 500 Hz | 800 Hz | 1.6 kHz | 2.5 kHz | 3.15 kHz | 4 kHz | 6.3 kHz |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Electric | -11.9 | -17.7 | -23.7 | -17.6 | **-14.2** | **-18.0** | -51.8 |
+| Nylon | -17.5 | -22.5 | -21.7 | -22.7 | **-27.4** | **-29.9** | -40.9 |
+
+How fast a ringing note falls, the median over every stretch where it only falls:
+
+| | 300-900 Hz | 900-2500 Hz | 2.5-5 kHz |
+| --- | ---: | ---: | ---: |
+| Electric | -11 dB/s | -16 dB/s | **-27 dB/s** |
+| Nylon | -27 dB/s | -40 dB/s | **-84 dB/s** |
+
+The second table is the important one. The top of a nylon note is gone three times as fast, so there is
+nothing for a filter to raise: boost 3 kHz and only the pick gets louder. This agrees with
+`profile-optional.md` §2.2, found on a different recording.
+
+---
+
+## 3. What was deliberately not copied
+
+The electric take falls off a cliff above 5 kHz: 33 dB between 4 and 6.3 kHz, and 25 more by 10 kHz.
+That is a speaker cabinet, not a guitar, and this module must not have one, because the board does. Its
+own top falls at the 12 dB an octave a pickup has. Some of the electric's peak at 3 to 4 kHz is probably
+the same cabinet, which is why STEEL's default stops short of matching it. The reverb and the note
+lengths were left alone too.
+
+---
+
+## 4. The five parts, in order
+
+1. **The body** (BODY). Two dips, at 110 and 210 Hz, where a hollow box has its air and top
+   resonances. HOLLOW leaves them in. A fixed 3 dB dip at 1.8 kHz takes out some of the hardness of a
+   saddle pickup whatever BODY says.
+2. **The pick** (PICK). The part above 2 kHz is turned down while it is rising, by how fast it rises
+   against itself, so it works the same at any playing level. A held note is left alone, which needed a
+   dead zone: the two level followers never quite agree on a steady tone, and without it PICK dulled
+   every sustained note by 1 dB. A test holds that.
+3. **The steel** (STEEL). The middle of the note, 400 Hz to 1.8 kHz, is brought to a constant size, bent
+   into harmonics, kept only above 2.8 kHz, and given the size of the *whole* note. That last step is
+   what makes it work: the bottom of the note is the part that rings, so the top now rings with it.
+4. **Where the pickup is** (PICKUP), §5.
+5. **What the pickup is** (VOICE and TONE). A coil and its cable are a second-order low-pass with a peak
+   at the corner: 3.4 kHz for MODERN, 4 kHz for VINTAGE, 5.5 kHz for SINGLE. TONE takes the corner down
+   to 600 Hz, as the capacitor in a guitar does.
+
+---
+
+## 5. The pickup's position
+
+A magnetic pickup senses the string at one point, a distance *d* from the bridge, and cannot hear a
+harmonic that is still there. For harmonic *n* on a string of length *L* it hears `|sin(n · π · d / L)|`,
+which is a comb with its nulls at
 
 ```
 f = m · c / (2d)
 ```
 
-**with L cancelled out.** The notches sit at fixed absolute frequencies set by the pickup position
-and the string's wave speed, and do **not** move as you fret up the neck. That is what makes a plain
-fixed-delay comb the physically correct model rather than an approximation.
-
-An undersaddle piezo — which is what the TOD10N has — sits about as close to the bridge as it is
-possible to get, so it has almost no comb at all. That is a specific, identifiable thing the
-instrument is missing, and it is cheap to supply.
-
----
-
-## 2. Why it is worth building, per the 2026-08-12 measurement
-
-The recording analysed for `profile-optional.md` established where this instrument actually has
-sustained energy: strong from roughly 150 Hz to 2.5 kHz, with essentially nothing sustained above
-6 kHz.
-
-For a Stratocaster the comb notches land between about **330 Hz** (neck position, *d* ≈ 16 cm) and
-**1.3 kHz** (bridge, *d* ≈ 4 cm) for the first null, using a wave speed of ~107 m/s taken from a
-650 mm scale at E2.
-
-**Those notches land squarely inside the band where sustained energy exists.** So this module would
-do audible work on real signal, rather than carving silence — which is the failure mode that makes
-most "add character" processing pointless. That was worth checking before proposing it.
-
----
-
-## 3. Implementation
-
-A **single feedforward comb**: one short delay line, one add.
+where *c* is the speed of a wave on the string. *L* cancels, so **on one string the notches do not move
+as you fret up the neck**, and a fixed delay is the right model:
 
 ```
-y[n] = x[n] − g · x[n − D]
+y[n] = x[n] - g · x[n - D]        D = 2d / c
 ```
 
-with `D = 2d / c` in seconds, converted to samples in `prepare(sampleRate, …)` — never from a
-hardcoded rate. `g` controls notch depth; a true point-sensing pickup is `g = 1`, but a real coil
-has finite aperture, so slightly less than 1 is more faithful and much less brittle.
+A pickup under the saddle is close to the point every harmonic shares, so it has almost no comb of its
+own, and the module supplies one. There are four coils, 36 and 54 mm from the bridge and 138 and
+156 mm, and a position is a mix of them:
 
-Properties that make it a good fit for this codebase:
+| PICKUP | Coils |
+| --- | --- |
+| BRIDGE | both bridge coils |
+| INNER | the two coils that face each other, one from each pickup |
+| BOTH | all four |
+| OUTER | the bridge coil nearest the bridge and the neck coil nearest the neck |
+| NECK | both neck coils |
 
-- **Trivially cheap** — one multiply, one add, one ring index per sample.
-- **Sub-millisecond delay**, and the delay is inherent to the effect rather than added latency in
-  the sense the threading contract cares about.
-- **Allocation-free**, with the ring sized once in `prepare`.
-- **Testable against arithmetic**: feed a sine at a predicted null and assert it is gone; feed one at
-  a predicted peak and assert it is not. The notch frequencies come from the formula above, not from
-  what the code happens to return — the house rule for tests here.
+SINGLE uses one coil of each pickup instead of two, on the positions where there is a choice. What the
+selector of any particular guitar does in its in-between positions was not checked; this is a common
+arrangement.
 
-**Parameters:** `Position` (bridge→neck, continuous, mapped to *d*), `Depth` (`g`), `Mix`. `Mix`
-defaults to 0 so a freshly-spawned slot is bit-transparent, asserted with `assertContentEquals`.
+**One delay for six strings is the compromise.** The first draft of this document missed it: *c* does
+not change along a string but it differs four to one between the outer strings, and they arrive mixed.
+So *c* is a middle string's, 340 m/s, chosen between the G and the B, and the delayed copy is dulled above 4 kHz,
+which keeps the first notch and blurs the later ones. The consequence is that the low strings sound as
+if the pickup were nearer the bridge than it says, and the top string the other way. Only a pickup per
+string would fix that.
 
-Added as **one line at the end of `FxSlot.TYPES`** — append-only, for the reason recorded in
-CLAUDE.md.
-
----
-
-## 4. Honest scope: what this is not
-
-**A static transfer function already contains the comb.** If you build a match-EQ curve or an IR from
-a real Strat recording, the notches are baked into it, because they are fixed in absolute frequency
-(§1). So this module is **not** adding a dimension that `Ir` or a profile correction lacks.
-
-What it adds instead:
-
-- **Sharpness.** Spectral matching averages and smooths, which turns deep narrow notches into gentle
-  dips — and the notches are precisely what makes a pickup position recognisable.
-- **A continuous knob** instead of one captured IR per position, with no file to manage.
-- **Almost no CPU**, against a convolution.
-
-It is a detail module. It will not on its own make a nylon guitar sound electric; see
-`profile-optional.md` §2.3 for which module owns which part of that job.
+The five positions are matched in level, within 4 dB on plucked notes, so the knob changes the colour.
 
 ---
 
-## 5. Open questions
+## 6. How close it gets, and what is open
 
-1. **Is the wave speed worth exposing?** It differs per string and per tuning, so one `Position` knob
-   is a simplification. Probably right to keep it simple and let the knob be "sounds like" rather
-   than calibrated centimetres — but that should be a deliberate choice, and the label should not
-   claim more precision than it has.
-2. **Two pickups in parallel?** The classic in-between Strat positions are two pickups summed, which
-   is a different and more interesting comb. Cheap to add later; not phase one.
-3. **Does it belong before or after the drive** in the default board? Physically it is part of the
-   instrument, so before — but that is worth hearing rather than deducing.
+The nylon take through the module at its defaults, NECK and MODERN, on the same measure as §2:
+
+| | 500 Hz | 800 Hz | 1.6 kHz | 2.5 kHz | 3.15 kHz | 4 kHz | 6.3 kHz |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Electric | -11.9 | -17.7 | -23.7 | -17.6 | -14.2 | -18.0 | -51.8 |
+| Nylon through the module | -13.0 | -18.6 | -21.4 | -18.9 | -15.9 | -22.1 | -43.8 |
+
+The largest miss in the band that matters is 1.25 kHz, 8 dB too low, where the neck's notch is deeper than the
+real one. The fall of 2.5 to 5 kHz went from -84 to -60 dB/s, against the electric's -27: better and not
+there. **The low and middle of the note still die as a nylon string does**, and the module does not
+pretend otherwise; a compressor after it is the tool for that.
+
+- **Chords get rougher as STEEL goes up.** Bending two notes at once makes tones that belong to
+  neither. On synthesised steady chords of three and six notes they sit about 22 dB below the sound at
+  the default and 16 to 17 dB below with STEEL full. Single notes have none.
+- **The guitar is still in the room.** Headphones, or enough volume to cover it.
+- **Not tried live**, on any guitar. The recording is finished sound and not a bare pickup, so a dry one
+  of the instrument it is meant for is the next thing to measure.
+- **Touch is not corrected**: string tension, bends and a tremolo arm are the player's and the guitar's.

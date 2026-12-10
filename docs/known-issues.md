@@ -1,7 +1,7 @@
 # Known issues
 
 Defects in code that **already ships**, with enough detail to act on. Distinct from
-`theme-optional.md`, `profile-optional.md` and `pickup-optional.md`, which propose things nobody has
+`theme-optional.md` and `profile-optional.md`, which propose things nobody has
 promised — everything here is a shortcoming in something a user can already switch on.
 
 ---

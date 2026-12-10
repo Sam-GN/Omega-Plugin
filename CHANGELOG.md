@@ -34,8 +34,27 @@ adds delay**, because it has to hear a cycle before repeating it: measured offli
 average on the low E and 4 to 6 ms on the open G, up to 25 ms at worst. At SHIFT 0 it does nothing and
 costs no delay.
 
+### Added — Electric, an FX slot type
+
+Turns a nylon-string or acoustic guitar with a pickup towards a solid-body electric. The guitar only, with
+no amp or cabinet in it, so it goes first on the board. PICKUP is a five-way selector from BRIDGE to NECK,
+VOICE the kind of pickup (MODERN, VINTAGE, SINGLE) and TONE the guitar's tone knob. STEEL adds the
+ringing top a nylon string does not have, BODY takes the hollow box out, and PICK softens the click. No
+delay added.
+
+Fitted offline to one recording of the same riff on both kinds of guitar. A nylon string's top dies about
+three times as fast as an electric's, so an EQ has nothing to raise; STEEL makes those harmonics from the
+part of the note that still rings. At the defaults, the nylon take's ringing notes at 3 kHz went from
+13 dB short of the electric to 2 dB. The recording's speaker sound was left out on purpose.
+
+The limits: **not yet played live**, only measured on that recording. Notes still fade sooner than an
+electric's. Chords turn rougher as STEEL goes up. One pickup position has to serve six strings that
+arrive mixed, so it is nearest the truth on the middle ones.
+
 ### Changed
 
+- A knob can now have named places, which PICKUP and VOICE do. Click the readout to type a name or its
+  number.
 - A knob can now move in whole steps, which SHIFT does: a wheel notch is a semitone.
 - `--selftest --chain` runs its FX slot as Pitch Shift, now the most expensive thing a slot can hold.
 

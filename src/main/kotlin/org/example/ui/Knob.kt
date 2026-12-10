@@ -272,6 +272,13 @@ class Knob(val parameter: Parameter, private val compact: Boolean = false) : JCo
      * worked.
      */
     private fun apply(typed: String): Boolean {
+        // A knob of named places takes a name back, or its number.
+        val named = parameter.stops.indexOfFirst { it.equals(typed.trim(), ignoreCase = true) }
+        if (named >= 0) {
+            parameter.value = parameter.min + named
+            changed()
+            return true
+        }
         // Tolerant of what people actually type: the unit back again, and a decimal comma.
         val cleaned = typed.trim()
             .removeSuffix(parameter.unit)
