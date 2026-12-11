@@ -1104,7 +1104,7 @@ implemented by zeroing the buffer in one step would click, so ramp it.
 
 ## Testing
 
-615 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
+617 tests in `src/test/kotlin/`, none of which needs an audio device and none of which opens a
 socket. The update suites run through the seam against canned files in `src/test/resources/update/`:
 `ReleasePickerTest` against a releases JSON shaped like GitHub's with the traps in it (a hot-fix
 listed first, a tag that is not a version, a draft), `ChecksumsTest` against FIPS 180-4's own `abc`

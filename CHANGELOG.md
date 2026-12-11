@@ -9,6 +9,18 @@ unverified, it says so.
 
 --
 
+## [2.5.1-beta] — 2026-12-10
+
+### Fixed — with the eye on, a preset could leave switched-off FX slots showing
+
+Loading a preset with more FX slots than the board had left the extra slots on screen when the preset
+switched them off, even with the eye set to hide what is off. A slot added with + and then switched off
+by a preset did the same. It happened at startup too, when the last session had more slots than one.
+Pressing the eye twice was the only way to clear it. A preset load now decides what is shown for every
+pedal on the board. A slot you add with + still stays visible until you touch it or load a preset.
+
+---
+
 ## [2.5.0-beta] — 2026-12-10
 
 ### Added — Flanger, an FX slot type

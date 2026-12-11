@@ -345,7 +345,12 @@ class ChainBoard(effects: List<AudioProcessor>) : JPanel(null), Scrollable, Stac
     /** Pushes every effect's state back into its controls, after a preset load. */
     fun syncFromEffects() {
         panels.forEach { it.syncFromEffect() }
-        // A preset decides which pedals are switched off, so it decides which ones belong on screen.
+        // A preset decides which pedals are switched off, so it decides which ones belong on screen
+        // — every one of them, as pressing the eye does. Clearing [exempt] here covers both ways a
+        // pedal could keep an exemption through a load: a slot the load itself created through
+        // [addPanel] (Board.syncSlots), and a slot added with + earlier that the preset switched off.
+        // Either kept an off pedal on the board with the eye on until 2.5.1.
+        exempt.clear()
         refreshVisibility()
     }
 
